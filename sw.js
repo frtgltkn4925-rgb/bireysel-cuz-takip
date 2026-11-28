@@ -1,10 +1,10 @@
 // Bireysel Cüz Takip — internetsiz çalışma
-const SURUM = "no-v45";
+const SURUM = "no-v46";
 const KABUK = ["./", "./yazi/scheherazade-new-600.woff", "./index.html", "./stil.css", "./veri.js", "./veri-ek.js", "./uygulama.js", "./okuyucu.js", "./ekler.js", "./grup.js", "./yasin.js", "./hadisler.js", "./ogretmen.js", "./konu.js", "./bildirim.js", "./cevrimdisi.js", "./acilis.js", "./sesli.js", "./kible.js", "./ayar.js", "./manifest.json", "./icon-192.png", "./icon-512.png", "./rozet.png", "./gizlilik.html"];
 const KALICI = ["api.alquran.cloud", "cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com"];
 const GUNCEL = ["api.aladhan.com", "api.open-meteo.com", "hadeethenc.com"];
 const ATLA = ["script.google.com", "script.googleusercontent.com"];
-self.addEventListener("install", e => { e.waitUntil(caches.open(SURUM).then(c => c.addAll(KABUK)).then(() => self.skipWaiting())); });
+self.addEventListener("install", e => { e.waitUntil(caches.open(SURUM).then(c => c.addAll(KABUK.map(k => new Request(k, { cache: "reload" })))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
   let eskiVardi = false;
   e.waitUntil(caches.keys().then(ks => { const eski = ks.filter(k => k !== SURUM && k !== "no-veri"); eskiVardi = eski.length > 0; return Promise.all(eski.map(k => caches.delete(k))); }).then(() => self.clients.claim()));
@@ -14,7 +14,8 @@ self.addEventListener("fetch", e => {
   const r = e.request; if (r.method !== "GET") return;
   const u = new URL(r.url);
   if (ATLA.includes(u.hostname)) return;
-  const agFirst = () => fetch(r).then(res => { if (res.ok) { const k = res.clone(); caches.open(u.origin === location.origin ? SURUM : "no-veri").then(c => c.put(r, k)); } return res; }).catch(() => caches.match(r).then(m => m || (r.mode === "navigate" ? caches.match("./index.html") : Response.error())));
+  // Uygulamanın kendi dosyaları tarayıcı önbelleğini atlayıp sunucuya sorulsun: güncelleme beklemeden gelsin
+  const agFirst = () => (u.origin === location.origin && r.method === "GET" ? fetch(r.url, { cache: "no-cache", credentials: "same-origin" }) : fetch(r)).then(res => { if (res.ok) { const k = res.clone(); caches.open(u.origin === location.origin ? SURUM : "no-veri").then(c => c.put(r, k)); } return res; }).catch(() => caches.match(r).then(m => m || (r.mode === "navigate" ? caches.match("./index.html") : Response.error())));
   if (u.origin === location.origin || GUNCEL.includes(u.hostname)) { e.respondWith(agFirst()); return; }
   if (KALICI.includes(u.hostname)) {
     e.respondWith(caches.open("no-veri").then(c => c.match(r).then(m => m || fetch(r).then(res => { if (res.ok || res.type === "opaque") c.put(r, res.clone()); return res; }))));
