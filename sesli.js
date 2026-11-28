@@ -174,7 +174,6 @@ function skBasla(){const b=document.getElementById("skMik");
   if(skDinliyor){try{skTanima.stop()}catch(e){}return}
   if(skTanitIptal){skTanitIptal();skTanitIptal=null}
   try{speechSynthesis.cancel()}catch(e){}
-  if(!skTanitildi){skTanitildi=true;skTanit(()=>skDinle(b));return}
   skDinle(b)}
 const SK_TANIT="Sesli asistan hazır. Uygulamadaki her bölümü sesinizle açabilirsiniz: Kur'an okuma, kaldığınız cüz, sure arama, konu arama, namaz vakitleri ve kalan süre, hava durumu, kıble, hadisler, zikirmatik ve ders programınız. Örneğin, Yasin suresini aç, ezana kaç dakika var ya da bugün derslerim ne diyebilirsiniz. Komutların tamamı için yardım deyin. Sinyal sesinden sonra konuşun.";
 let skTanitildi=false,skTanitIptal=null;try{skTanitildi=sessionStorage.getItem("skTanit")==="1"}catch(e){}
@@ -197,6 +196,8 @@ function skGoster(){const b=document.getElementById("skMik");if(b)b.classList.to
 skDugme();
 
 /* ----- Görme engelliler için açılış rehberi ----- */
+// Açılışta mikrofonun yerini söyleme artık varsayılan olarak kapalı; isteyen Ayarlar'dan açar
+try{if(!S.rehberV2){S.sesliRehber=false;S.rehberV2=1;save()}}catch(e){}
 const SK_REHBER="Sesli komut düğmesi ekranın sağ alt köşesinde, alt menünün hemen üstünde.";
 function skRehber(){if(S.sesliRehber===false||S.sesliKomut===false)return;
   const c=document.getElementById("skCanli");
