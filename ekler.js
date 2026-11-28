@@ -278,7 +278,7 @@ async function vBugun(el){
   ${hatimKarti()}
   <h2 class="sec">Öğretmenler için</h2><div class="rows dp-kart">${dpKart()}</div>
   ${S.son?`<div class="card devam" data-go="sure-${S.son.s}-a${S.son.a}"><div class="ico2">${ic("bm",20)}</div><div><span class="muted small">Kaldığınız yer</span><b>${esc(SURELER[S.son.s-1][0])} · ${S.son.a}. ayet</b></div><span class="chev">${ic("chev",18)}</span></div>`:""}
-  <h2 class="sec">Grup okuma</h2>${grupKarti()}
+  <h2 class="sec">Grup okuma</h2>${grupKarti()}${yasinKarti()}
   ${planKart()}
   <h2 class="sec">Günün ayeti</h2>
   <section class="frame"><div class="pat"></div><div class="ay">${esc(d.a)}</div><div class="ml">${esc(d.m)}</div><div class="kn">${esc(d.k)}</div>

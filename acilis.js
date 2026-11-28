@@ -8,6 +8,8 @@ function besmeleCal(au){return new Promise(res=>{const imam=ls.get("no.imam")||I
   au.onended=()=>res("bitti");au.onerror=()=>{if(++i<4)dene();else res("yok")};dene()})}
 function acilisGoster(zorla){
   if(!zorla&&S.acilis===false)return;
+  // sayfa kısa sürede yeniden yüklenirse (güncelleme, geri dönüş) besmele ikinci kez okunmasın
+  if(!zorla){try{const t=+sessionStorage.getItem("acilisT")||0;if(Date.now()-t<10*60*1000)return;sessionStorage.setItem("acilisT",String(Date.now()))}catch(e){}}
   const el=document.createElement("div");el.className="acilis";el.setAttribute("role","dialog");el.setAttribute("aria-label","Hoş geldiniz");
   el.innerHTML=`<div class="ac-ic"><div class="ac-ar ac-euzu">أَعُوذُ بِاللّٰهِ مِنَ الشَّيْطَانِ الرَّجِيمِ</div>
     <div class="ac-ar ac-besmele">بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيمِ</div>

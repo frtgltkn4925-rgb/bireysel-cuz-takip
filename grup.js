@@ -45,6 +45,7 @@ function grupGiris(el){
    <div class="big2"><button class="bigt" id="kur"><b>Grup kur</b><span>Yönetici siz olursunuz, kodu paylaşırsınız</span></button>
     <button class="bigt alt" id="kat"><b>Gruba katıl</b><span>Size gelen kodu ya da linki kullanın</span></button></div>
    <div class="card small muted">Gruptaki herkes yalnızca adları ve hangi cüzün okunduğunu görür. Telefon numarası ya da e-posta istenmez.</div>`;
+  el.insertAdjacentHTML("beforeend",yasinKarti());
   el.querySelector("#kur").onclick=grupKurSheet;
   el.querySelector("#kat").onclick=()=>kodSor();
 }
@@ -81,6 +82,7 @@ async function grupKatilEkrani(el,kod){
   el.innerHTML=`<div class="spin"></div>`;
   let d;try{d=await grupIstek("durum",{kod})}catch(e){el.innerHTML=`<div class="card empty">${esc(e.message)}<br><br><button class="btn" data-go="grup">Geri dön</button></div>`;return}
   if(cur.v!=="grup")return;
+  if(d.tip==="yasin"){go("yasin-"+kod);return}
   let sec=(d.yer.indexOf(null)+1)||0;
   el.innerHTML=`<section class="frame gh"><div class="pat"></div><div class="gh-ic">${ic("group",30)}</div><h2>${esc(d.ad)}</h2>
     <p>${d.uye}/30 cüz alınmış · son okuma ${esc(tarihKisa(d.bitis))}</p></section>
@@ -115,6 +117,7 @@ function grupCiz(el,g,d,yukleniyor){
    <p class="muted small" id="gNot" style="text-align:center"></p>
    <div class="row wrap" style="gap:8px;margin-top:6px"><button class="btn" id="dav">${ic("send",16)} Davet et</button>${d.yonetici?`<button class="btn ghost" id="yon">${ic("gear",16)} Yönetici</button>`:""}<button class="btn ghost" id="yeni">${ic("plus",16)} Başka grup</button></div>
    ${d.log&&d.log.length?`<h2 class="sec">Son hareketler</h2><div class="rows">${d.log.map(l=>`<div class="rw" style="cursor:default"><div class="tx"><span style="color:var(--ink)">${esc(l.m)}</span></div><span class="muted small">${new Date(l.t).toLocaleDateString("tr-TR",{day:"numeric",month:"short"})}</span></div>`).join("")}</div>`:""}
+   <h2 class="sec">Yasin grupları</h2>${yasinKarti()}
    <button class="btn line full" id="ayr" style="margin-top:16px">Bu gruptan ayrıl</button>`;
   const q=s=>el.querySelector(s);
   el.querySelectorAll("[data-gk]").forEach(b=>b.onclick=()=>{S.aktifGrup=b.dataset.gk;save();vGrup(el)});
