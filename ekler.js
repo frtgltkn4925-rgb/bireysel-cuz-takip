@@ -317,13 +317,12 @@ function vAyarlar(el){
   <div class="card"><div class="row between"><span>Arapça yazı boyutu</span><div class="row" style="gap:6px"><button class="btn sm ghost" id="fm">A−</button><b id="fs">${S.afs}</b><button class="btn sm ghost" id="fp">A+</button></div></div>
    <div class="arx" id="fx" style="font-size:${S.afs}px;margin-top:8px">${BESMELE}</div>
    <label class="row between" style="margin-top:10px"><span>Meali göster (Elmalılı)</span><input type="checkbox" id="ml" ${S.meal?"checked":""}></label>
-   <label class="row between" style="margin-top:8px"><span>Okunuşu göster</span><input type="checkbox" id="ok" ${S.okunus?"checked":""}></label>
-   <label class="row between" style="margin-top:8px"><span>Tefsiri göster (Celâleyn)</span><input type="checkbox" id="tf" ${S.tefsir?"checked":""}></label></div>
+   <label class="row between" style="margin-top:8px"><span>Okunuşu göster</span><input type="checkbox" id="ok" ${S.okunus?"checked":""}></label></div>
   <h2 class="sec">İnternetsiz kullanım</h2>${typeof cdKart==="function"?cdKart():""}
   ${S.hatimAcik?`<h2 class="sec">Haftalık hatim grubu</h2>${hatimAyarHTML()}`:""}
   <h2 class="sec">Açılış</h2>
   <div class="card"><label class="row between"><span>Açılışta besmele ve selam</span><input type="checkbox" id="acs" ${S.acilis!==false?"checked":""}></label>
-   <p class="muted small" style="margin:6px 0 10px">Uygulama her açıldığında besmele hafız sesinden okunur; “${ACILIS_SELAM}” yazısı ekranda görünür.</p><button class="btn sm ghost" id="acd">Şimdi dinle</button></div>
+   <p class="muted small" style="margin:6px 0 10px">Uygulama her açıldığında besmele hafız sesinden okunur; “${typeof ACILIS_SELAM!=="undefined"?ACILIS_SELAM:"Hoş geldiniz"}” yazısı ekranda görünür.</p><button class="btn sm ghost" id="acd">Şimdi dinle</button></div>
   <h2 class="sec">Sesli komut</h2>
   <div class="card"><label class="row between"><span>Mikrofon düğmesini göster</span><input type="checkbox" id="skg" ${S.sesliKomut!==false?"checked":""}></label>
    <label class="row between" style="margin-top:8px"><span>Komutlara sesli cevap ver</span><input type="checkbox" id="skc" ${S.sesliCevap!==false?"checked":""}></label>
@@ -336,11 +335,11 @@ function vAyarlar(el){
    <div class="rw" id="rs"><div class="ico">${ic("plus")}</div><div class="tx"><b>Yedekten geri yükle</b><span>Daha önce indirdiğin .json dosyası</span></div></div></div>
   <h2 class="sec">Kaynaklar</h2>
   <div class="card small muted">Kur'an metni, Elmalılı Hamdi Yazır meali ve Türkçe okunuş: tanzil.net verileri, alquran.cloud üzerinden. Kıraat sesleri: islamic.network. Hadis Ansiklopedisi: HadeethEnc.com. Namaz vakitleri: Aladhan (Diyanet yöntemi). Hava: Open-Meteo. Siyer, peygamber ve sahabe metinleri bu uygulama için özgün olarak yazılmıştır. Seçme hadisler Buhârî ve Müslim'dendir; anlamlar sadeleştirilmiştir. Eklediğiniz PDF'ler yalnızca telefonunuzda kalır.<br><br><a href="gizlilik.html">Gizlilik politikası</a></div><div class="small muted" id="surumBilgi" style="text-align:center;margin:14px 0 4px;padding:6px">Uygulama sürümü</div>`;try{caches.keys().then(k=>{const v=k.filter(x=>/^no-v\d+$/.test(x)).sort((a,b)=>b.slice(4)-a.slice(4))[0];const d=el.querySelector("#surumBilgi");if(d){let n=0,t=0;d.onclick=()=>{clearTimeout(t);t=setTimeout(()=>{n=0},2500);if(++n>=7){n=0;if(!S.hatimAcik)hatimGiris()}}}if(d&&v)d.textContent="Uygulama sürümü: v"+v.slice(4)})}catch(e){}
-  cdBagla(el);el.querySelector("#acs").onchange=e=>{S.acilis=e.target.checked;save()};el.querySelector("#skg").onchange=e=>{S.sesliKomut=e.target.checked;save();skGoster()};el.querySelector("#skc").onchange=e=>{S.sesliCevap=e.target.checked;save()};el.querySelector("#skr").onchange=e=>{S.sesliRehber=e.target.checked;save()};el.querySelector("#acd").onclick=()=>acilisGoster(true);el.querySelector("#il").onclick=()=>ilSec();el.querySelector("#pl").onclick=planAyarSheet;
+  if(typeof cdBagla==="function")cdBagla(el);el.querySelector("#acs").onchange=e=>{S.acilis=e.target.checked;save()};el.querySelector("#skg").onchange=e=>{S.sesliKomut=e.target.checked;save();skGoster()};el.querySelector("#skc").onchange=e=>{S.sesliCevap=e.target.checked;save()};el.querySelector("#skr").onchange=e=>{S.sesliRehber=e.target.checked;save()};el.querySelector("#acd").onclick=()=>acilisGoster(true);el.querySelector("#il").onclick=()=>ilSec();el.querySelector("#pl").onclick=planAyarSheet;
   el.querySelector("#tm").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;S.tema=b.dataset.t;applyTheme();save();el.querySelectorAll(".th").forEach(t=>t.classList.toggle("on",t===b))};
   const fz=d=>{S.afs=Math.max(20,Math.min(50,S.afs+d));save();el.querySelector("#fs").textContent=S.afs;el.querySelector("#fx").style.fontSize=S.afs+"px"};
   el.querySelector("#fm").onclick=()=>fz(-2);el.querySelector("#fp").onclick=()=>fz(2);
-  el.querySelector("#ml").onchange=e=>{S.meal=e.target.checked;save()};el.querySelector("#ok").onchange=e=>{S.okunus=e.target.checked;save()};el.querySelector("#tf").onchange=e=>{S.tefsir=e.target.checked;save()};
+  el.querySelector("#ml").onchange=e=>{S.meal=e.target.checked;save()};el.querySelector("#ok").onchange=e=>{S.okunus=e.target.checked;save()};
   el.querySelector("#kur").onclick=kurulumGoster;
   el.querySelector("#bk").onclick=()=>{indir(new Blob([JSON.stringify({uygulama:"bireysel-cuz-takip",surum:1,tarih:Date.now(),durum:S},null,1)],{type:"application/json"}),`bireysel-cuz-takip-yedek-${bugunISO()}.json`);toast("Yedek indirildi")};
   el.querySelector("#rs").onclick=()=>{const p=$("#jpicker");p.value="";p.click()};
