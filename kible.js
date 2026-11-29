@@ -5,9 +5,7 @@ function kibleAcisi(lat,lon){const r=Math.PI/180,f1=lat*r,f2=KABE[0]*r,dl=(KABE[
   const y=Math.sin(dl),x=Math.cos(f1)*Math.tan(f2)-Math.sin(f1)*Math.cos(dl);return (Math.atan2(y,x)/r+360)%360}
 function kabeMesafe(lat,lon){const r=Math.PI/180,a=Math.sin((KABE[0]-lat)*r/2)**2+Math.cos(lat*r)*Math.cos(KABE[0]*r)*Math.sin((KABE[1]-lon)*r/2)**2;return Math.round(6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)))}
 let kibleDinle=null;
-// Eğik tutulan telefonda da doğru yön: alfa/beta/gama'dan ekranın üst kenarının pusula yönü (W3C örnek hesabı)
-function pusulaYonu(a,b,g){const r=Math.PI/180,cA=Math.cos(a*r),sA=Math.sin(a*r),cB=Math.cos(b*r),sB=Math.sin(b*r),cG=Math.cos(g*r),sG=Math.sin(g*r);
-  const vx=-cA*sG-sA*sB*cG,vy=-sA*sG+cA*sB*cG;let h=Math.atan(vx/vy);if(vy<0)h+=Math.PI;else if(vx<0)h+=2*Math.PI;return h/r}
+// Ekranın üst kenarının yönü: telefon öne ya da yana eğik tutulsa da 360−alfa'dır (yalnızca ters çevrilince 180° döner)
 // Telefonun pusulası manyetik kuzeyi gösterir; kıble açısı coğrafi kuzeye göre. Türkiye ve yakınında manyetik sapma ≈ +5..+7° (doğu)
 function manyetikSapma(lat,lon){if(lat>33&&lat<45&&lon>24&&lon<47)return 5.2+0.08*(lon-27)+0.1*(lat-38);return 0}
 function kibleDurdur(){if(kibleDinle){window.removeEventListener("deviceorientationabsolute",kibleDinle);window.removeEventListener("deviceorientation",kibleDinle);kibleDinle=null}}
@@ -17,7 +15,8 @@ function vKible(el){
   kibleDurdur();
   const konum=kibleKonum;
   if(!konum.lat&&!S.il){el.innerHTML=`<div class="card empty">Kıble yönü için konumunuz gerekli.<br><br><button class="btn" id="gps">${ic("pin",16)} Konumumu kullan</button><br><br><button class="btn ghost" id="il">Şehir seç</button></div>`;
-    el.querySelector("#gps").onclick=()=>kibleGps(el);el.querySelector("#il").onclick=()=>ilSec(()=>vKible(el));return}
+    el.querySelector("#gps").onclick=()=>kibleGps(el);
+  el.querySelector("#ters").onclick=()=>{S.pusulaTers=!S.pusulaTers;save();toast(S.pusulaTers?"Pusula yönü çevrildi. Telefonu sağa çevirince kadran sola dönmeli.":"Pusula yönü eski haline döndü");vKible(el)};el.querySelector("#il").onclick=()=>ilSec(()=>vKible(el));return}
   const lat=konum.lat||S.il.lat,lon=konum.lon||S.il.lon,qa=kibleAcisi(lat,lon);
   const tik=Array.from({length:72},(_,i)=>{const a=i*5,uzun=a%30===0;return `<line x1="150" y1="${uzun?14:19}" x2="150" y2="26" transform="rotate(${a} 150 150)" class="${uzun?"tu":"tk"}"/>`}).join("");
   const yon=[["K",0],["D",90],["G",180],["B",270]].map(([h,a])=>`<text x="150" y="46" transform="rotate(${a} 150 150)" class="${h==="K"?"kz":""}">${h}</text>`).join("");
@@ -32,6 +31,7 @@ function vKible(el){
     <div class="kb-derece"><b id="kbFark">${Math.round(qa)}°</b><span id="kbYazi">Kıble, kuzeyden saat yönünde ${Math.round(qa)}°</span></div>
    </section>
    <div class="row wrap" style="gap:8px;justify-content:center;margin:12px 0"><button class="btn" id="bas">${ic("kible",16)} Pusulayı başlat</button><button class="btn ghost" id="gps">${ic("pin",16)} Konumu yenile</button></div>
+   <div style="text-align:center;margin:-4px 0 12px"><button class="btn sm line" id="ters">${S.pusulaTers?"✓ Ters dönme düzeltmesi açık":"Kadran ters mi dönüyor? Düzelt"}</button></div>
    <div class="card small muted">Telefonu yere paralel tutun. Kâbe işareti üstteki altın oka geldiğinde kıbleye dönmüşsünüz demektir; telefon titrer ve çember yeşile döner. Pusula şaşıyorsa telefonla havada birkaç kez 8 çizin, metal eşyalardan ve mıknatıslı kılıflardan uzak durun.${manyetikSapma(lat,lon)?` Telefon pusulası manyetik kuzeyi gösterdiği için aradaki ${manyetikSapma(lat,lon).toFixed(0)}° fark otomatik düzeltilir.`:""}</div>`;
   el.querySelector("#gps").onclick=()=>kibleGps(el);
   const kad=el.querySelector("#kadran"),pus=el.querySelector("#pus"),fark=el.querySelector("#kbFark"),yazi=el.querySelector("#kbYazi"),bas=el.querySelector("#bas");
@@ -48,7 +48,7 @@ function vKible(el){
     if(dokunus===true&&typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){try{const p=await DeviceOrientationEvent.requestPermission();if(p!=="granted")toast("Pusula için hareket sensörü izni gerekli")}catch(e){}}
     kibleDurdur();let geldi=false;
     kibleDinle=e=>{let h=null,ios=false;if(typeof e.webkitCompassHeading==="number"){h=e.webkitCompassHeading;ios=true}
-      else if((e.absolute||e.type==="deviceorientationabsolute")&&e.alpha!=null){h=360-e.alpha;if(e.beta!=null&&e.gamma!=null&&(Math.abs(e.beta)>20||Math.abs(e.gamma)>20)){const t=pusulaYonu(e.alpha,e.beta,e.gamma);if(!isNaN(t))h=t}}
+      else if((e.absolute||e.type==="deviceorientationabsolute")&&e.alpha!=null){h=S.pusulaTers?e.alpha:360-e.alpha;if(e.beta!=null&&Math.abs(e.beta)>90)h+=180}
       if(h==null||isNaN(h))return;const ekran=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
       geldi=true;bas.classList.add("hide");goster((h+ekran+sapmaD+720)%360)};
     if("ondeviceorientationabsolute" in window)window.addEventListener("deviceorientationabsolute",kibleDinle);else window.addEventListener("deviceorientation",kibleDinle);
