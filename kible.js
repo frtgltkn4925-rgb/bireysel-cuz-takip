@@ -5,6 +5,11 @@ function kibleAcisi(lat,lon){const r=Math.PI/180,f1=lat*r,f2=KABE[0]*r,dl=(KABE[
   const y=Math.sin(dl),x=Math.cos(f1)*Math.tan(f2)-Math.sin(f1)*Math.cos(dl);return (Math.atan2(y,x)/r+360)%360}
 function kabeMesafe(lat,lon){const r=Math.PI/180,a=Math.sin((KABE[0]-lat)*r/2)**2+Math.cos(lat*r)*Math.cos(KABE[0]*r)*Math.sin((KABE[1]-lon)*r/2)**2;return Math.round(6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)))}
 let kibleDinle=null;
+// Eğik tutulan telefonda da doğru yön: alfa/beta/gama'dan ekranın üst kenarının pusula yönü (W3C örnek hesabı)
+function pusulaYonu(a,b,g){const r=Math.PI/180,cA=Math.cos(a*r),sA=Math.sin(a*r),cB=Math.cos(b*r),sB=Math.sin(b*r),cG=Math.cos(g*r),sG=Math.sin(g*r);
+  const vx=-cA*sG-sA*sB*cG,vy=-sA*sG+cA*sB*cG;let h=Math.atan(vx/vy);if(vy<0)h+=Math.PI;else if(vx<0)h+=2*Math.PI;return h/r}
+// Telefonun pusulası manyetik kuzeyi gösterir; kıble açısı coğrafi kuzeye göre. Türkiye ve yakınında manyetik sapma ≈ +5..+7° (doğu)
+function manyetikSapma(lat,lon){if(lat>33&&lat<45&&lon>24&&lon<47)return 5.2+0.08*(lon-27)+0.1*(lat-38);return 0}
 function kibleDurdur(){if(kibleDinle){window.removeEventListener("deviceorientationabsolute",kibleDinle);window.removeEventListener("deviceorientation",kibleDinle);kibleDinle=null}}
 window.addEventListener("hashchange",()=>{if(!location.hash.startsWith("#kible"))kibleDurdur()});
 
@@ -27,10 +32,10 @@ function vKible(el){
     <div class="kb-derece"><b id="kbFark">${Math.round(qa)}°</b><span id="kbYazi">Kıble, kuzeyden saat yönünde ${Math.round(qa)}°</span></div>
    </section>
    <div class="row wrap" style="gap:8px;justify-content:center;margin:12px 0"><button class="btn" id="bas">${ic("kible",16)} Pusulayı başlat</button><button class="btn ghost" id="gps">${ic("pin",16)} Konumu yenile</button></div>
-   <div class="card small muted">Telefonu yere paralel tutun. Kâbe işareti üstteki altın oka geldiğinde kıbleye dönmüşsünüz demektir; telefon titrer ve çember yeşile döner. Pusula şaşıyorsa telefonla havada birkaç kez 8 çizin, metal eşyalardan ve mıknatıslı kılıflardan uzak durun.</div>`;
+   <div class="card small muted">Telefonu yere paralel tutun. Kâbe işareti üstteki altın oka geldiğinde kıbleye dönmüşsünüz demektir; telefon titrer ve çember yeşile döner. Pusula şaşıyorsa telefonla havada birkaç kez 8 çizin, metal eşyalardan ve mıknatıslı kılıflardan uzak durun.${manyetikSapma(lat,lon)?` Telefon pusulası manyetik kuzeyi gösterdiği için aradaki ${manyetikSapma(lat,lon).toFixed(0)}° fark otomatik düzeltilir.`:""}</div>`;
   el.querySelector("#gps").onclick=()=>kibleGps(el);
   const kad=el.querySelector("#kadran"),pus=el.querySelector("#pus"),fark=el.querySelector("#kbFark"),yazi=el.querySelector("#kbYazi"),bas=el.querySelector("#bas");
-  let yon0=null,titredi=false,son=0;
+  let yon0=null,titredi=false,son=0;const sapmaD=manyetikSapma(lat,lon);
   const goster=h=>{if(yon0===null)yon0=h;let d=((h-yon0+540)%360)-180;yon0=(yon0+d*.25+360)%360;
     const now=performance.now();if(now-son<30)return;son=now;
     kad.style.transform=`rotate(${-yon0}deg)`;
@@ -42,8 +47,10 @@ function vKible(el){
   const basla=async(dokunus)=>{
     if(dokunus===true&&typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){try{const p=await DeviceOrientationEvent.requestPermission();if(p!=="granted")toast("Pusula için hareket sensörü izni gerekli")}catch(e){}}
     kibleDurdur();let geldi=false;
-    kibleDinle=e=>{let h=null;if(typeof e.webkitCompassHeading==="number")h=e.webkitCompassHeading;else if((e.absolute||e.type==="deviceorientationabsolute")&&e.alpha!=null)h=360-e.alpha;
-      if(h==null)return;const ekran=(screen.orientation&&screen.orientation.angle)||window.orientation||0;geldi=true;bas.classList.add("hide");goster((h+ekran+360)%360)};
+    kibleDinle=e=>{let h=null,ios=false;if(typeof e.webkitCompassHeading==="number"){h=e.webkitCompassHeading;ios=true}
+      else if((e.absolute||e.type==="deviceorientationabsolute")&&e.alpha!=null){h=360-e.alpha;if(e.beta!=null&&e.gamma!=null&&(Math.abs(e.beta)>20||Math.abs(e.gamma)>20)){const t=pusulaYonu(e.alpha,e.beta,e.gamma);if(!isNaN(t))h=t}}
+      if(h==null||isNaN(h))return;const ekran=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+      geldi=true;bas.classList.add("hide");goster((h+ekran+sapmaD+720)%360)};
     if("ondeviceorientationabsolute" in window)window.addEventListener("deviceorientationabsolute",kibleDinle);else window.addEventListener("deviceorientation",kibleDinle);
     setTimeout(()=>{if(!geldi&&cur.v==="kible"){yazi.textContent="Bu cihazda pusula algılanamadı. Kıble, kuzeyden saat yönünde "+Math.round(qa)+"°";bas.classList.remove("hide")}},2500)};
   bas.onclick=()=>basla(true);basla(false);
