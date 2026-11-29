@@ -36,11 +36,14 @@ function vKible(el){
   el.querySelector("#gps").onclick=()=>kibleGps(el);
   const kad=el.querySelector("#kadran"),pus=el.querySelector("#pus"),fark=el.querySelector("#kbFark"),yazi=el.querySelector("#kbYazi"),bas=el.querySelector("#bas");
   let yon0=null,titredi=false,son=0;const sapmaD=manyetikSapma(lat,lon);
-  const goster=h=>{if(yon0===null)yon0=h;let d=((h-yon0+540)%360)-180;yon0=(yon0+d*.25+360)%360;
-    const now=performance.now();if(now-son<30)return;son=now;
-    kad.style.transform=`rotate(${-yon0}deg)`;
+  // Sensör gürültüsünü süz: küçük titreşimleri yut, büyük dönüşleri hızlı izle; kadran 1°'den az oynamaz
+  let ciz0=null;
+  const goster=h=>{if(yon0===null)yon0=h;let d=((h-yon0+540)%360)-180;const k=Math.abs(d)>25?.35:Math.abs(d)>6?.15:.06;yon0=(yon0+d*k+360)%360;
+    const now=performance.now();if(now-son<40)return;son=now;
+    if(ciz0!==null&&Math.abs(((yon0-ciz0+540)%360)-180)<1)return;ciz0=ciz0===null?yon0:ciz0+((((yon0-ciz0)%360)+540)%360-180);
+    kad.style.transform=`rotate(${-ciz0}deg)`;
     const sapma=((qa-yon0+540)%360)-180,mutlak=Math.abs(Math.round(sapma));
-    const tamam=mutlak<=4;pus.classList.toggle("tamam",tamam);
+    const tamam=mutlak<=5;pus.classList.toggle("tamam",tamam);
     fark.textContent=tamam?"Kıble":`${mutlak}°`;
     yazi.textContent=tamam?"Kıbleye döndünüz":`${sapma>0?"Sağa":"Sola"} dönün`;
     if(tamam&&!titredi){titredi=true;try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}if(!tamam&&mutlak>10)titredi=false};
@@ -48,7 +51,7 @@ function vKible(el){
     if(dokunus===true&&typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){try{const p=await DeviceOrientationEvent.requestPermission();if(p!=="granted")toast("Pusula için hareket sensörü izni gerekli")}catch(e){}}
     kibleDurdur();let geldi=false;
     kibleDinle=e=>{let h=null,ios=false;if(typeof e.webkitCompassHeading==="number"){h=e.webkitCompassHeading;ios=true}
-      else if((e.absolute||e.type==="deviceorientationabsolute")&&e.alpha!=null){h=S.pusulaTers?e.alpha:360-e.alpha;if(e.beta!=null&&Math.abs(e.beta)>90)h+=180}
+      else if((e.absolute||e.type==="deviceorientationabsolute")&&e.alpha!=null){h=S.pusulaTers?e.alpha:360-e.alpha;if(e.beta!=null&&Math.abs(e.beta)>70){yazi.textContent="Telefonu biraz daha yatay tutun";return}}
       if(h==null||isNaN(h))return;const ekran=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
       geldi=true;bas.classList.add("hide");goster((h+ekran+sapmaD+720)%360)};
     if("ondeviceorientationabsolute" in window)window.addEventListener("deviceorientationabsolute",kibleDinle);else window.addEventListener("deviceorientation",kibleDinle);
