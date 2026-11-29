@@ -159,7 +159,7 @@ async function vSure(el){
   el.querySelector("#dn").onclick=()=>{ // ekranda okunan ayetten aç
     let an=1;for(const a of body.querySelectorAll(".ayah")){if(a.getBoundingClientRect().bottom>80){an=+a.dataset.n;break}}
     const x=v.find(z=>z.n===an);let k=1;CUZ.forEach(([cs,ca],i)=>{if(cs<n||(cs===n&&ca<=an))k=i+1});
-    if(an>1&&x&&x.g)okuyucu(k,{g:x.g});else okuyucu(sureCuzu(n),{sure:n})};
+    okuyucu("s"+n,an>1&&x&&x.g?{g:x.g}:{})}; // surenin tamamı tek okuyucuda: ses, kaydırma, meal
   el.querySelector("#tl").onclick=e=>{if(!v.some(x=>x.o))return toast("Bu kaynakta okunuş yok");S.okunus=!S.okunus;save();e.target.classList.toggle("ghost",!S.okunus);ciz()};
   body.onclick=e=>{const b=e.target.closest("[data-act]");if(!b){const ay=e.target.closest(".ayah .a");if(ay){const an=+ay.closest(".ayah").dataset.n,x=v.find(z=>z.n===an);if(x)mealGoster({s:n,n:an,g:x.g,kelime:kelimeBul(ay,e)})}return}const an=+b.closest(".ayah").dataset.n,x=v.find(z=>z.n===an),it={tip:"Ayet",kaynak:`${ad} ${n}:${an}`,metin:x.t,ar:x.a};
     if(b.dataset.act==="mark"){S.son={s:n,a:an};save();body.querySelectorAll('[data-act="mark"]').forEach(q=>q.classList.remove("on"));b.classList.add("on");toast("Kaldığın yer kaydedildi")}

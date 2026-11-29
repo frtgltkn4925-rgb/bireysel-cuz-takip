@@ -56,14 +56,15 @@ function sureSayfalari(s){if(!SAYFA_REF)return null;return[sayfaBul(s,1),sayfaBu
 /* ===== Okuyucu ===== */
 let yb=+ls.get("no.yb")||34;
 async function okuyucu(k,opt={}){
-  const s0=(S.cuz[k]||{}).d;let imam=ls.get("no.imam")||IMAMLAR[0][0];
+  const sureMod=typeof k==="string"&&k[0]==="s",sn=sureMod?+k.slice(1):0,baslik=sureMod?`${SURELER[sn-1][0]} Sûresi`:`${k}. Cüz`;
+  const s0=sureMod?false:(S.cuz[k]||{}).d;let imam=ls.get("no.imam")||IMAMLAR[0][0];
   const el=document.createElement("div");el.className="oku yeni";el.style.setProperty("--yb",yb+"px");
-  el.innerHTML=`<div class="oust"><button class="ik geri" id="kapat" aria-label="Geri">←</button><div class="ubas"><b id="uSure">${k}. Cüz</b><span id="uSayfa">${k}. Cüz</span></div><select class="hap" id="lat" aria-label="Görünüm"><option value="0">Arapça</option><option value="1">Okunuşlu</option></select></div>
+  el.innerHTML=`<div class="oust"><button class="ik geri" id="kapat" aria-label="Geri">←</button><div class="ubas"><b id="uSure">${baslik}</b><span id="uSayfa">${baslik}</span></div><select class="hap" id="lat" aria-label="Görünüm"><option value="0">Arapça</option><option value="1">Okunuşlu</option></select></div>
    <div class="metin" id="metin"><div class="donen"></div></div>
    <div class="dok"><div>
      <div class="sat"><button class="yb" id="dinle" aria-label="Dinle">▶</button><select id="imam" aria-label="İmam">${IMAMLAR.map(([v,n])=>`<option value="${v}" ${v===imam?"selected":""}>${n}</option>`).join("")}</select><button class="kb" id="indir" aria-label="Sesi telefona indir">⬇ İndir</button></div>
      <div class="sat"><button class="kb" id="kay" aria-label="Otomatik kaydır">⇣ Kaydır</button><input type="range" id="hiz" min="1" max="10" value="${+(ls.get("no.hiz")||4)}" aria-label="Okuma hızı"><span class="et" id="hizEt"></span></div>
-     <div class="sat"><button class="kb" id="mik" aria-label="Sesli komut">🎤</button><button class="kb" id="kucuk" aria-label="Yazıyı küçült">A−</button><button class="kb" id="buyuk" aria-label="Yazıyı büyüt">A+</button><button class="kb" id="gizle" aria-label="Kontrolleri gizle">⤢</button>${s0?`<button class="okudum" disabled style="opacity:.6">✓ Okundu</button>`:`<button class="okudum" id="okudum">✓ Cüzü okudum</button>`}</div>
+     <div class="sat"><button class="kb" id="mik" aria-label="Sesli komut">🎤</button><button class="kb" id="kucuk" aria-label="Yazıyı küçült">A−</button><button class="kb" id="buyuk" aria-label="Yazıyı büyüt">A+</button><button class="kb" id="gizle" aria-label="Kontrolleri gizle">⤢</button>${s0?`<button class="okudum" disabled style="opacity:.6">✓ Okundu</button>`:`${sureMod?"":`<button class="okudum" id="okudum">✓ Cüzü okudum</button>`}`}</div>
      <div class="sat" style="min-height:16px"><span class="et" id="bilgi" style="flex:1">Hazır</span><span class="et" id="mikEt">🎤 “dur” · “devam”</span></div>
    </div></div>
    <button class="goster" id="goster">Kontrolleri göster</button>`;
@@ -145,9 +146,10 @@ async function okuyucu(k,opt={}){
   const ok=el.querySelector("#okudum");ok&&(ok.onclick=()=>{kapat();S.cuz[k]={d:true,t:Date.now()};save();toast(k+". cüz okundu olarak işaretlendi. Allah kabul etsin.");render()});
 
   // metni yükle
-  try{const ays=await cuzMetni(k);if(!el.isConnected)return;
-    ays.forEach(x=>liste.push({s:x.s,n:x.n,g:x.g}));
-    M.innerHTML=`<div class="ms">${mushafHTML(ays,k,true)}</div><div style="height:45vh"></div>`;indirDurum();
+  try{const ays=sureMod?await sureOkuMetni(sn):await cuzMetni(k);if(!el.isConnected)return;
+    ays.forEach(x=>liste.push({s:x.s,n:x.n,g:x.g,j:x.j}));
+    M.innerHTML=`<div class="ms">${mushafHTML(ays,k,true)}</div>${opt.sonButon?`<div class="son-btn"><p>${esc(opt.sonButon.not||"")}</p><button class="btn acc" id="sonB">${esc(opt.sonButon.etiket)}</button></div>`:""}<div style="height:45vh"></div>`;
+    if(opt.sonButon){const sb=M.querySelector("#sonB");sb.onclick=async()=>{sb.disabled=true;try{await opt.sonButon.fn();kapat()}catch(e){sb.disabled=false;toast(e.message)}}}indirDurum();
     const yerKey="no.yer."+k;let yerT=0;
     const yerKaydet=g=>{const it=liste.find(x=>x.g===g);if(it)ls.set(yerKey,JSON.stringify({g,s:it.s,n:it.n}))};
     const ustAyet=()=>{const ust=M.getBoundingClientRect().top+40;for(const a of M.querySelectorAll(".ay")){if(a.getBoundingClientRect().bottom>ust)return +a.dataset.g}return 0};
@@ -179,7 +181,7 @@ async function okuyucu(k,opt={}){
     const ustYaz=()=>{const g=ustAyet()||liste[0].g,it=liste.find(x=>x.g===g)||liste[0];const sf=M.querySelectorAll(".sf");let p=null;const tp=M.getBoundingClientRect().top+90;
       for(const x of sf){if(x.getBoundingClientRect().top<=tp)p=+x.id.slice(2);else break}if(!p&&sf[0])p=+sf[0].id.slice(2);
       const sm=sureSayfalari(it.s);uS.textContent=`${it.s}. ${SURELER[it.s-1][0]} Sûresi`+(sm&&p?` (${p-sm[0]+1}/${sm[1]-sm[0]+1})`:"");
-      if(p){const cb=k===1?1:2+(k-1)*20,ct=k===1?21:k===30?23:20;uP.textContent=`Sayfa ${p} • ${k}. Cüz (${p-cb+1}/${ct})`}};
+      if(p&&sureMod){uP.textContent=`Sayfa ${p} • ${it.j||""}${it.j?". Cüz":""}`}else if(p){const cb=k===1?1:2+(k-1)*20,ct=k===1?21:k===30?23:20;uP.textContent=`Sayfa ${p} • ${k}. Cüz (${p-cb+1}/${ct})`}};
     M.addEventListener("scroll",()=>{if(ustT)return;ustT=requestAnimationFrame(()=>{ustT=0;ustYaz()})},{passive:true});
     ustYaz();sayfaMeta().then(()=>{if(el.isConnected)ustYaz()});
     if(opt.g&&hedef){hedef.classList.add("su");setTimeout(()=>hedef.classList.remove("su"),2500)}
@@ -218,6 +220,7 @@ document.head.insertAdjacentHTML("beforeend",`<style>.kel{background:linear-grad
 .meal-ar{font-family:"Scheherazade Yerel","Scheherazade New",serif;font-size:26px;line-height:1.9;margin:12px 0 8px;text-align:right;color:var(--ink)}
 .meal-t{font-size:17px;line-height:1.65;color:var(--ink);background:var(--soft,#f3efe4);border-radius:12px;padding:12px 14px;min-height:48px}
 .ayah .a{cursor:pointer}
+.son-btn{text-align:center;padding:26px 16px 6px}.son-btn p{margin:0 0 10px;color:#5d6f67;font:600 14px system-ui,sans-serif}.son-btn .btn{font-size:17px;padding:14px 22px}
 .tf-git{display:inline-block;margin-top:8px;padding:8px 12px;border-radius:10px;background:#eef6f2;color:#0d5c4a;font-weight:700;font-size:14px;text-decoration:none}
 #mtf{text-decoration:none}</style>`);
 

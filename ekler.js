@@ -26,6 +26,12 @@ function vaslHareke(t){return String(t||"").replace(/^(\s*)\u0627(?=[\u0621-\u06
   return b+(k.includes("\u064F")?"\u0627\u064F":"\u0627\u0650")})}
 async function tefsirEkle(n,v){const j=await zamanli(API+"surah/"+n+"/ar.jalalayn");j.data.ayahs.forEach((a,i)=>{if(v[i])v[i].c=a.text})}
 const mCache={};
+// Tek bir sureyi okuyucuda açmak için (örn. Yasin): cüz verisiyle aynı biçim
+async function sureOkuMetni(n){const key="s"+n;if(mCache[key])return mCache[key];
+  const ed=e=>zamanli(API+"surah/"+n+"/editions/"+e+",tr.transliteration");
+  const j=await ed(KURAN_YAZIM).catch(()=>ed("quran-uthmani"));const ar=j.data[0].ayahs,la=(j.data[1]||{}).ayahs||[];
+  const out=ar.map((a,i)=>{let tx=a.text;if(i===0&&n!==1&&n!==9)tx=tx.replace(BESM2,"");tx=vaslHareke(tx);return{s:n,n:a.numberInSurah,g:a.number,p:a.page,j:a.juz,a:tx,l:la[i]?String(la[i].text).replace(/<[^>]+>/g,""):""}});
+  mCache[key]=out;return out}
 async function cuzMetni(k){
   if(mCache[k])return mCache[k];let out;
   try{const [ar,la]=await Promise.all([zamanli(API+"juz/"+k+"/"+KURAN_YAZIM).catch(()=>zamanli(API+"juz/"+k+"/quran-uthmani")),zamanli(API+"juz/"+k+"/tr.transliteration").catch(()=>null)]);

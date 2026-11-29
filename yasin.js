@@ -12,7 +12,11 @@ const yAnahtar=g=>({kod:g.kod,uAnahtar:g.u||"",yAnahtar:g.y||""});
 function yKaydet(kod,d){try{ls.set("yg."+kod,JSON.stringify({t:Date.now(),d}))}catch(e){}const g=yBul(kod);if(g&&d){g.ad=d.ad;save()}}
 async function yDurum(kod){const g=yBul(kod);const d=await grupIstek("durum",g?yAnahtar(g):{kod});if(d.tip!=="yasin")throw new Error("Bu kod bir Yasin grubuna ait değil.");yKaydet(kod,d);return d}
 const sayiTr=n=>Number(n||0).toLocaleString("tr-TR");
-const yasinAc=()=>go("sure-"+YASIN_SURE);
+// Yasin'i tam okuyucuda aç: sesli okuma, otomatik kaydırma, hız, meal, okunuş, yazı boyutu; sonunda gruba "okudum" işareti
+function yasinAc(g,d,el){const sb=g&&d&&d.ben?(()=>{const b=d.uyeler[d.ben-1];
+    if(d.mod==="hafta")return b.h?null:{etiket:"✓ Bu haftaki Yasin'imi okudum",not:d.ad+" grubuna işaretlenir",fn:async()=>{const r=await grupIstek("yasinOku",{...yAnahtar(g),okundu:true});yKaydet(g.kod,r);if(el&&cur.v==="yasin")yCiz(el,g,r,false);toast("Bu haftaki Yasin'iniz işaretlendi. Allah kabul etsin.")}};
+    return {etiket:"✓ Yasin'i okudum (+1)",not:d.ad+" grubuna bir Yasin eklenir",fn:async()=>{const r=await grupIstek("yasinOku",{...yAnahtar(g),adet:1});yKaydet(g.kod,r);if(el&&cur.v==="yasin")yCiz(el,g,r,false);toast(r.okunan>=r.hedef&&d.okunan<d.hedef?"Hedef tamamlandı! Allah kabul etsin.":"Yasin okundu olarak eklendi. Allah kabul etsin.")}}})():null;
+  okuyucu("s"+YASIN_SURE,sb?{sonButon:sb}:{})}
 function yDavetMetni(g,d){const ad=d?d.ad:g.ad;
   const ne=d&&d.mod==="hafta"?"Her hafta birer Yasin okuyoruz.":d?`Hedefimiz ${sayiTr(d.hedef)} Yasin, şu ana kadar ${sayiTr(d.okunan)} okundu.`:"";
   return `📖 *${ad}* Yasin grubuna davetlisiniz.${d&&d.niyet?`\nNiyet: ${d.niyet}`:""}\n${ne}\nKatılmak için:\n${UYGULAMA_ADRESI}#yasin-${g.kod}\n\nUygulamada *Grup → Yasin grupları → Koda katıl* deyip şu kodu da yazabilirsiniz: *${g.kod}*\nAllah kabul etsin.`}
@@ -116,7 +120,7 @@ function yCiz(el,g,d,yukleniyor){
   el.querySelectorAll("[data-yk]").forEach(x=>x.onclick=()=>{S.aktifYasin=x.dataset.yk;save();vYasin(el)});
   q("#kodK").onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(d.kod).then(()=>toast("Grup kodu kopyalandı"));
   const isle=async(args,mesaj)=>{try{const r=await grupIstek("yasinOku",{...yAnahtar(g),...args});yKaydet(g.kod,r);yCiz(el,g,r,false);toast(mesaj(r))}catch(e){toast(e.message)}};
-  q("#yOku")&&(q("#yOku").onclick=yasinAc);
+  q("#yOku")&&(q("#yOku").onclick=()=>yasinAc(g,d,el));
   q("#yArti")&&(q("#yArti").onclick=()=>isle({adet:1},r=>r.okunan>=r.hedef&&d.okunan<d.hedef?"Hedef tamamlandı! Allah kabul etsin.":"Yasin okundu olarak eklendi. Allah kabul etsin."));
   q("#yEksi")&&(q("#yEksi").onclick=()=>isle({adet:-1},()=>"Son okuma geri alındı"));
   q("#yOk")&&(q("#yOk").onclick=()=>isle({okundu:true},()=>"Bu haftaki Yasin'iniz işaretlendi. Allah kabul etsin."));
